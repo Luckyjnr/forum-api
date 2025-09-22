@@ -1,13 +1,16 @@
 # Forum API
 
-A RESTful API for a forum application with user authentication, threads, and nested comments functionality.
+A comprehensive RESTful API and GraphQL endpoint for a forum application with user authentication, threads, nested comments, voting system, and admin moderation features.
 
 ## Features
 
 - **User Authentication**: JWT-based authentication with signup and login
 - **Threads Management**: Create, read, and delete threads (admin only)
 - **Nested Comments**: Add comments to threads and reply to comments
+- **Voting System**: Upvote/downvote threads and comments with double-vote prevention
+- **Admin Moderation**: Admin-only routes for content management
 - **Role-based Access**: User and admin roles with different permissions
+- **GraphQL Support**: Complete GraphQL API with GraphiQL interface
 - **Data Validation**: Input validation using express-validator
 - **MongoDB Integration**: Mongoose ODM for database operations
 
@@ -16,6 +19,8 @@ A RESTful API for a forum application with user authentication, threads, and nes
 ### Authentication
 - `POST /auth/signup` - Register a new user
 - `POST /auth/login` - Login user and get JWT token
+- `POST /auth/create-admin` - Create admin user (with admin key)
+- `POST /auth/promote/:userId` - Promote user to admin (admin only)
 
 ### Threads
 - `POST /threads` - Create a new thread (requires authentication)
@@ -27,6 +32,20 @@ A RESTful API for a forum application with user authentication, threads, and nes
 - `POST /threads/:id/comments` - Add comment to thread (requires authentication)
 - `POST /comments/:id/reply` - Reply to a comment (requires authentication)
 - `GET /threads/:id/comments` - Get all comments for a thread
+
+### Voting System
+- `POST /threads/:id/vote` - Vote on a thread (upvote/downvote)
+- `POST /comments/:id/vote` - Vote on a comment (upvote/downvote)
+
+### Admin Moderation
+- `GET /admin/threads` - Get all threads (admin only)
+- `GET /admin/users` - Get all users (admin only)
+- `GET /admin/comments` - Get all comments (admin only)
+- `DELETE /admin/comments/:id` - Delete a comment (admin only)
+
+### GraphQL
+- `POST /graphql` - GraphQL endpoint
+- `GET /graphql` - GraphiQL playground interface
 
 ## Installation
 
@@ -44,6 +63,18 @@ A RESTful API for a forum application with user authentication, threads, and nes
 4. Start the server:
    ```bash
    npm start
+   ```
+
+5. **Create your first admin user** (IMPORTANT):
+   ```bash
+   POST http://localhost:3000/auth/create-admin
+   Content-Type: application/json
+   
+   {
+     "name": "Admin User",
+     "email": "admin@example.com",
+     "password": "admin123"
+   }
    ```
 
 ## Environment Variables
@@ -114,6 +145,142 @@ Content-Type: application/json
 }
 ```
 
+### 6. Vote on a thread
+```bash
+POST http://localhost:3000/threads/THREAD_ID/vote
+Authorization: Bearer YOUR_JWT_TOKEN
+Content-Type: application/json
+
+{
+  "voteType": "upvote"
+}
+```
+
+### 7. Vote on a comment
+```bash
+POST http://localhost:3000/comments/COMMENT_ID/vote
+Authorization: Bearer YOUR_JWT_TOKEN
+Content-Type: application/json
+
+{
+  "voteType": "downvote"
+}
+```
+
+### 8. Admin - Get all threads
+```bash
+GET http://localhost:3000/admin/threads
+Authorization: Bearer ADMIN_JWT_TOKEN
+```
+
+### 9. Admin - Delete a comment
+```bash
+DELETE http://localhost:3000/admin/comments/COMMENT_ID
+Authorization: Bearer ADMIN_JWT_TOKEN
+```
+
+## GraphQL Usage
+
+### Access GraphiQL Interface
+Visit `http://localhost:3000/graphql` in your browser to access the GraphiQL playground.
+
+### Example GraphQL Queries
+
+#### Get all threads
+```graphql
+query {
+  threads {
+    _id
+    title
+    content
+    author {
+      name
+      email
+    }
+    voteCount
+    createdAt
+  }
+}
+```
+
+#### Get single thread with comments
+```graphql
+query {
+  thread(id: "THREAD_ID") {
+    _id
+    title
+    content
+    author {
+      name
+      email
+    }
+    comments {
+      _id
+      content
+      author {
+        name
+      }
+      voteCount
+      replies {
+        _id
+        content
+        author {
+          name
+        }
+      }
+    }
+    voteCount
+  }
+}
+```
+
+#### Create a thread (requires authentication)
+```graphql
+mutation {
+  createThread(input: {
+    title: "My GraphQL Thread"
+    content: "This thread was created via GraphQL"
+  }) {
+    _id
+    title
+    content
+    author {
+      name
+    }
+  }
+}
+```
+
+#### Vote on a thread (requires authentication)
+```graphql
+mutation {
+  voteThread(threadId: "THREAD_ID", input: {
+    voteType: "upvote"
+  }) {
+    _id
+    voteCount
+  }
+}
+```
+
+#### Login and get token
+```graphql
+mutation {
+  login(input: {
+    email: "john@example.com"
+    password: "password123"
+  }) {
+    token
+    user {
+      _id
+      name
+      email
+      role
+    }
+  }
+}
+```
+
 ## Database Schema
 
 ### User
@@ -127,6 +294,8 @@ Content-Type: application/json
 - `content`: String (required)
 - `author`: ObjectId (ref: User)
 - `comments`: Array of ObjectIds (ref: Comment)
+- `votes`: Array of vote objects with user and voteType
+- `voteCount`: Number (calculated from votes)
 - `isActive`: Boolean (default: true)
 
 ### Comment
@@ -135,7 +304,13 @@ Content-Type: application/json
 - `thread`: ObjectId (ref: Thread)
 - `parentComment`: ObjectId (ref: Comment, optional)
 - `replies`: Array of ObjectIds (ref: Comment)
+- `votes`: Array of vote objects with user and voteType
+- `voteCount`: Number (calculated from votes)
 - `isActive`: Boolean (default: true)
+
+### Vote Object
+- `user`: ObjectId (ref: User)
+- `voteType`: String (enum: 'upvote', 'downvote')
 
 ## Technologies Used
 
@@ -147,7 +322,8 @@ Content-Type: application/json
 - bcryptjs
 - express-validator
 - CORS
+- GraphQL
+- express-graphql
 
-## License
-
-ISC
+## AUTHOR
+NOAH LUCKY

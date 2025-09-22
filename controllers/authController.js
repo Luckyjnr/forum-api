@@ -100,7 +100,90 @@ const login = async (req, res) => {
   }
 };
 
+// @desc    Create admin user (for initial setup)
+// @route   POST /auth/create-admin
+// @access  Public (for initial setup only)
+const createAdmin = async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        message: 'Validation failed',
+        errors: errors.array()
+      });
+    }
+
+    const { name, email, password } = req.body;
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({ message: 'User already exists with this email' });
+    }
+
+    // Create admin user
+    const user = await User.create({
+      name,
+      email,
+      password,
+      role: 'admin'
+    });
+
+    const token = generateToken(user._id);
+
+    res.status(201).json({
+      message: 'Admin user created successfully',
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    });
+  } catch (error) {
+    console.error('Admin creation error:', error);
+    res.status(500).json({ message: 'Server error during admin creation' });
+  }
+};
+
+// @desc    Promote user to admin (admin only)
+// @route   POST /auth/promote/:userId
+// @access  Private (Admin)
+const promoteToAdmin = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    if (user.role === 'admin') {
+      return res.status(400).json({ message: 'User is already an admin' });
+    }
+
+    user.role = 'admin';
+    await user.save();
+
+    res.json({
+      message: 'User promoted to admin successfully',
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    });
+  } catch (error) {
+    console.error('Promote user error:', error);
+    res.status(500).json({ message: 'Server error during promotion' });
+  }
+};
+
 module.exports = {
   signup,
-  login
+  login,
+  createAdmin,
+  promoteToAdmin
 };

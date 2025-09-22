@@ -29,6 +29,22 @@ const commentSchema = new mongoose.Schema({
   isActive: {
     type: Boolean,
     default: true
+  },
+  votes: [{
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true
+    },
+    voteType: {
+      type: String,
+      enum: ['upvote', 'downvote'],
+      required: true
+    }
+  }],
+  voteCount: {
+    type: Number,
+    default: 0
   }
 }, {
   timestamps: true
